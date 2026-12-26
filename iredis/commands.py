@@ -143,7 +143,9 @@ def split_command_args(command):
     else:
         raise InvalidArguments(f"`{command}` is not a valid Redis Command")
 
-    args = list(strip_quote_args(input_args))
+    args = list(
+        strip_quote_args(input_args, decode_hex=input_command.upper() != "RESTORE")
+    )
 
     return input_command, args
 
@@ -154,4 +156,4 @@ def split_unknown_args(command):
     """
     command = command.strip()
     input_command, *input_args = command.split(" ")
-    return input_command, list(strip_quote_args(" ".join(input_args)))
+    return input_command, list(strip_quote_args(" ".join(input_args), decode_hex=True))

@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from prompt_toolkit.formatted_text import FormattedText
 
+from iredis.config import config
 from iredis.exceptions import InvalidArguments
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,21 @@ def nappend(word, c, pre_back_slash):
         word.append(c)
 
 
-def strip_quote_args(s):
+def _decode_hex_escapes(value):
+    parts = re.split(r"\\(\\|x[0-9a-fA-F]{2})", value)
+    if len(parts) == 1:
+        return value
+    return b"".join(
+        (
+            bytes.fromhex(part[1:])
+            if i % 2 and part.startswith("x")
+            else part.encode(config.decode or "utf-8")
+        )
+        for i, part in enumerate(parts)
+    )
+
+
+def strip_quote_args(s, *, decode_hex=False):
     """
     Given string s, split it into args.(Like bash paring)
     Handle with all quote cases.
@@ -63,7 +78,10 @@ def strip_quote_args(s):
             # close quote
             if char == in_quote:
                 if not pre_back_slash:
-                    yield "".join(word)
+                    value = "".join(word)
+                    if in_quote == '"' and decode_hex and r"\x" in value:
+                        value = _decode_hex_escapes(value)
+                    yield value
                     word = []
                     in_quote = None
                 else:

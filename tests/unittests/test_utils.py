@@ -77,6 +77,13 @@ def test_stripe_quote_escape_in_quote(test_input, expected):
         (" command  count  ", "command  count", []),  # command with multi space
         (" command  count    ' hello   world'", "command  count", [" hello   world"]),
         ("set foo 'hello   world'", "set", ["foo", "hello   world"]),
+        (r'set foo "\x00"', "set", ["foo", b"\x00"]),
+        (r'set foo "é\xFF\x41"', "set", ["foo", b"\xc3\xa9\xffA"]),
+        (r'set foo "\\x00"', "set", ["foo", b"\\x00"]),
+        (r"set foo '\x00'", "set", ["foo", r"\x00"]),
+        (r"set foo \x00", "set", ["foo", r"\x00"]),
+        (r'set foo "\x0\xZZ"', "set", ["foo", r"\x0\xZZ"]),
+        (r'restore foo 0 "\x5cx00"', "restore", ["foo", "0", r"\x5cx00"]),
     ],
 )
 def test_split_commands(command, expected, args):
